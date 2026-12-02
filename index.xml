@@ -20,7 +20,7 @@
       <link>https://mh3166.github.io/teaching/</link>
       <pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate>
       <guid>https://mh3166.github.io/teaching/</guid>
-      <description>Teaching Resources Hypothesis Testing Game An interactive game for practicing hypothesis testing and decision-making under uncertainty. Use sample data and a two-sided z-test to decide whether a hidden population mean is negative or positive, or pass when the evidence is inconclusive. Experiment with sample size, significance level, variability, and penalties for incorrect guesses to explore the trade-offs between statistical evidence, risk, and reward.&#xA;Excel Solver Interactive Tutorial A hands-on slide tutorial on using Excel Solver for linear optimization.</description>
+      <description>Teaching Resources LP Studio: Linear Programming Practice Practice turning business scenarios into linear programming models. Choose guided steps or type a complete objective and constraints, receive algebra feedback, and try fresh numerical variations of six scenarios. Includes hints, worked solutions, saved progress in your browser, and shareable links to individual prompts.&#xA;Hypothesis Testing Game An interactive game for practicing hypothesis testing and decision-making under uncertainty. Use sample data and a two-sided z-test to decide whether a hidden population mean is negative or positive, or pass when the evidence is inconclusive.</description>
     </item>
   </channel>
 </rss>
