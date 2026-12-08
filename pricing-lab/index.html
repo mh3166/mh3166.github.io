@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#132e44">
+  <title>Pricing Lab · QNT 2020</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./explorer.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="site-head">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="./"><span class="logomark" aria-hidden="true"><i></i><i></i><i></i></span>Pricing Lab</a>
+      <a class="course-link" href="https://mh3166.github.io/teaching/">QNT 2020 <span aria-hidden="true">/</span> Teaching</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript><p class="notice">Enable JavaScript to join the survey or run a class session.</p></noscript>
+    <div id="survey-layout" class="survey-layout">
+      <section class="case">
+        <h1>Finals Week<br> Nap Pod</h1>
+        <p>It’s finals week. You have 45 minutes between classes and you’re exhausted. A campus pop-up offers a private nap pod with a reclining chair, a phone charger, and an alarm.</p>
+        <div class="pod-scene" aria-hidden="true">
+          <div class="scene-grid"></div><div class="scene-sun"></div>
+          <div class="pod-base"></div><div class="pod-shell"></div><div class="pod-interior"></div>
+          <div class="pod-bed"></div><div class="pod-pillow"></div><div class="pod-lip"></div>
+        </div>
+      </section>
+
+      <div class="survey-actions">
+        <section id="join-panel" class="action-card">
+          <h2>Join the survey</h2>
+          <p>Enter the room code from your instructor.</p>
+          <form id="join-form">
+            <label for="room-input">Room code</label>
+            <input id="room-input" name="room" class="code-input" required maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button class="primary" type="submit">Join session</button>
+            <p id="join-message" class="message" role="status" hidden></p>
+          </form>
+        </section>
+
+        <section id="start-panel" class="instructor-entry">
+          <h2>Teaching this exercise?</h2>
+          <form id="create-form">
+            <fieldset class="sample-settings">
+              <legend>Student sampling</legend>
+              <p>Once the class reaches your threshold, each student who submitted a bid receives an independent random sample. Samples stay fixed and can overlap.</p>
+              <div class="setting-inputs">
+                <label for="unlock-after">Responses to unlock<input id="unlock-after" type="number" value="10" min="2" max="1000" step="1" required></label>
+                <label for="sample-size">Bids per student sample<input id="sample-size" type="number" value="5" min="1" max="9" step="1" required aria-describedby="sample-size-help"></label>
+              </div>
+              <p id="sample-size-help" class="hint">Choose a sample smaller than the unlock threshold.</p>
+            </fieldset>
+            <button id="start-room" class="secondary" type="submit">Start a class session</button>
+          </form>
+          <a id="resume-room" class="inline-link" hidden>Resume your last session</a>
+          <p id="start-message" class="message" role="status" hidden></p>
+        </section>
+
+        <section id="bid-panel" class="action-card" hidden>
+          <p class="section-label">Room <strong data-room></strong></p>
+          <h2>Your willingness to pay</h2>
+          <form id="bid-form">
+            <label for="bid-input">What’s the most you’d pay out of your own pocket for one 25-minute session?</label>
+            <div class="money-input"><span aria-hidden="true">$</span><input id="bid-input" name="amount" type="text" inputmode="decimal" required maxlength="16" autocomplete="off" aria-describedby="bid-hint" aria-label="Maximum amount in US dollars"></div>
+            <p class="hint" id="bid-hint">Enter $0 if you wouldn’t pay. Your response is anonymous.</p>
+            <button class="primary" id="send-bid" type="submit">Submit my response</button>
+            <p id="bid-message" class="message" role="status" hidden></p>
+          </form>
+        </section>
+
+        <section id="thanks-panel" class="action-card" hidden>
+          <p class="section-label">Room <strong data-room></strong></p>
+          <h2 tabindex="-1" id="thanks-title">Response received</h2>
+          <p>You entered <strong id="bid-receipt"></strong> for one 25-minute session.</p>
+          <button type="button" id="edit-bid" class="secondary">Edit my response</button>
+          <div class="sample-access">
+            <h3>Your pricing sample</h3>
+            <p id="sample-status" role="status">Checking for your sample…</p>
+            <progress id="sample-progress" aria-label="Class responses toward unlocking samples" hidden></progress>
+            <a id="sample-jump" class="inline-link" href="#sample-explorer" hidden>Explore my sample</a>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section id="sample-explorer" tabindex="-1" aria-label="Explore your student sample" hidden></section>
+
+    <section id="recommendation-panel" class="action-card lab-block" hidden>
+      <h2>Recommend a selling price</h2>
+      <p>Use your sample to choose the price the campus pop-up should charge for one session. You can revise your recommendation.</p>
+      <form id="recommendation-form">
+        <label for="recommendation-input">Recommended price in US dollars</label>
+        <div class="compact-controls">
+          <input id="recommendation-input" type="text" inputmode="decimal" required maxlength="16" autocomplete="off">
+          <button id="send-recommendation" class="primary" type="submit">Submit recommendation</button>
+        </div>
+      </form>
+      <p id="recommendation-message" class="message" role="status" hidden></p>
+    </section>
+
+    <section id="host-panel" hidden>
+      <div class="host-head"><p class="section-label">Instructor view</p><h1>Nap pod pricing</h1></div>
+      <div class="collect-grid">
+        <section class="action-card share-card">
+          <h2>Invite your class</h2>
+          <p>Share the survey link, or ask students to open Pricing Lab and enter this code.</p>
+          <p class="room-display" data-room aria-label="Room code"></p>
+          <label for="student-url">Student survey link</label>
+          <div class="copy-row"><input id="student-url" readonly><button type="button" id="copy-link" class="secondary">Copy link</button></div>
+          <p id="copy-message" class="message" role="status" hidden></p>
+        </section>
+        <section class="action-card tally-card">
+          <h2>Class responses</h2>
+          <output id="bid-count" class="tally" aria-live="polite">—</output>
+          <p id="collection-state" role="status">Connecting to your session…</p>
+          <p id="host-sampling" class="hint" hidden></p>
+          <button id="explore-toggle" class="primary" type="button" disabled aria-expanded="false" aria-controls="explorer">Explore results</button>
+        </section>
+      </div>
+      <section id="comparison-panel" class="action-card lab-block" aria-labelledby="compare-heading" hidden>
+        <h2 id="compare-heading">Student price recommendations</h2>
+        <p id="recommendations-empty">Recommendations appear here when students submit a selling price.</p>
+        <div id="recommendation-table-wrap" class="comparison-scroll" hidden>
+          <table class="comparison-table">
+            <caption>Each recommended price is applied to the student’s fixed sample and to all current class bids.</caption>
+            <thead><tr><th scope="col">Student ID</th><th scope="col">Selling price</th><th scope="col">Sample buyers</th><th scope="col">Sample revenue</th><th scope="col">Class revenue</th><th scope="col">Exact sample</th></tr></thead>
+            <tbody id="recommendation-rows"></tbody>
+          </table>
+        </div>
+        <p id="sample-export-message" class="message" role="status" hidden></p>
+      </section>
+      <section id="excel-panel" class="action-card lab-block" aria-labelledby="draw-heading" hidden>
+        <h2 id="draw-heading">Draw a sample for Excel</h2>
+        <p>Each download draws a fresh sample from the current class bids. Each response can appear once per draw.</p>
+        <form id="draw-form">
+          <label for="draw-size">Bids to draw</label>
+          <div class="compact-controls">
+            <input id="draw-size" type="number" min="1" step="1" required disabled>
+            <button id="download-draw" class="secondary" type="submit" disabled>Download Excel</button>
+          </div>
+        </form>
+        <p id="draw-message" class="message" role="status" hidden></p>
+      </section>
+      <section class="action-card results-share" aria-labelledby="share-results-heading">
+        <h2 id="share-results-heading">Share full class results</h2>
+        <p>For the debrief, you can share a snapshot of every current bid. Send this separate link when you want students to explore the whole class.</p>
+        <button id="generate-results" class="secondary" type="button" disabled>Generate results link</button>
+        <div id="results-link-controls" hidden>
+          <label for="results-url">Full class results link</label>
+          <div class="copy-row">
+            <input id="results-url" readonly>
+            <button id="copy-results" class="secondary" type="button">Copy results link</button>
+          </div>
+          <a id="open-student-view" class="inline-link" target="_blank" rel="noopener noreferrer">Open student view</a>
+        </div>
+        <p id="snapshot-message" class="message" role="status" hidden></p>
+        <p id="results-copy-message" class="message" role="status" hidden></p>
+      </section>
+      <section id="explorer" aria-label="Class pricing explorer" hidden></section>
+    </section>
+
+    <section id="student-results-panel" hidden>
+      <div class="host-head"><p class="section-label">Full class results</p><h1>Nap pod pricing</h1></div>
+      <section id="student-explorer" aria-label="Student pricing exercise"></section>
+      <div id="results-error" class="action-card" hidden>
+        <h2>This results link is incomplete</h2>
+        <p>Ask your instructor for the full student results link, then open it again.</p>
+        <a class="inline-link" href="./">Return to Pricing Lab</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
