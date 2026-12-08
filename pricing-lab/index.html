@@ -8,7 +8,7 @@
   <title>Pricing Lab · QNT 2020</title>
   <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="./explorer.css">
-  <script type="module" src="./app.js?v=2"></script>
+  <script type="module" src="./app.js?v=3"></script>
 </head>
 <body>
   <header class="site-head">
@@ -150,6 +150,20 @@
           <button id="explore-toggle" class="primary" type="button" disabled aria-expanded="false" aria-controls="explorer">Explore results</button>
         </section>
       </div>
+      <section class="action-card lab-block" aria-labelledby="transfer-heading">
+        <h2 id="transfer-heading">Use another computer</h2>
+        <p>Open the private link in a private browser window on the classroom computer. Anyone with this link has instructor access to this room.</p>
+        <button id="copy-instructor-link" class="secondary" type="button">Copy private instructor link</button>
+        <button id="show-instructor-link" class="secondary" type="button" aria-controls="private-link-fallback" hidden>Select link for manual copy</button>
+        <div id="private-link-fallback" hidden>
+          <label for="private-link-value">Private instructor link</label>
+          <div class="copy-row">
+            <input id="private-link-value" type="text" autocomplete="off" spellcheck="false" readonly>
+            <button id="hide-instructor-link" class="secondary" type="button">Hide link</button>
+          </div>
+        </div>
+        <p id="instructor-link-message" class="message" role="status" hidden></p>
+      </section>
       <section id="comparison-panel" class="action-card lab-block" aria-labelledby="compare-heading" hidden>
         <h2 id="compare-heading">Student price recommendations</h2>
         <p id="recommendations-empty">Recommendations appear here when students submit a selling price.</p>

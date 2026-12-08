@@ -7,25 +7,26 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 const storageKey = (key) => 'qnt-pricing-v1:' + key;
 const memory = new Map();
 
-function readSaved(key) {
-  for (const area of ['localStorage', 'sessionStorage']) {
-    try {
-      const value = window[area].getItem(storageKey(key));
-      if (value !== null) return value;
-    } catch { /* A browser may disable a storage area. */ }
-  }
-  return memory.get(key) ?? null;
+function readStorage(area, key) {
+  try { return window[area].getItem(storageKey(key)); }
+  catch { return null; }
 }
 
-function save(key, value) {
+function readSaved(key) {
+  return readStorage('sessionStorage', key) ?? readStorage('localStorage', key) ?? memory.get(key) ?? null;
+}
+
+function save(key, value, tabOnly = false) {
   memory.set(key, value);
-  for (const area of ['localStorage', 'sessionStorage']) {
+  if (!tabOnly) {
     try {
-      window[area].setItem(storageKey(key), value);
+      window.localStorage.setItem(storageKey(key), value);
+      try { window.sessionStorage.removeItem(storageKey(key)); } catch { /* Storage may be disabled. */ }
       return true;
-    } catch { /* Try the next available storage area. */ }
+    } catch { /* Try storage for this tab. */ }
   }
-  return false;
+  try { window.sessionStorage.setItem(storageKey(key), value); return true; }
+  catch { return false; }
 }
 
 function setMessage(id, text = '', error = false) {
@@ -342,6 +343,63 @@ function bindCopy(buttonId, field, messageId, label) {
   });
 }
 
+function bindInstructorTransfer(room, host) {
+  const copy = byId('copy-instructor-link');
+  const show = byId('show-instructor-link');
+  const fallback = byId('private-link-fallback');
+  const field = byId('private-link-value');
+
+  function privateUrl() {
+    const url = roomUrl('host', room);
+    url.hash = new URLSearchParams({ key: host }).toString();
+    return url.href;
+  }
+
+  function clearField() {
+    field.value = '';
+    fallback.hidden = true;
+    show.hidden = true;
+  }
+
+  copy.addEventListener('click', async () => {
+    clearField();
+    try {
+      await navigator.clipboard.writeText(privateUrl());
+      setMessage('instructor-link-message', 'Private instructor link copied.');
+    } catch {
+      show.hidden = false;
+      setMessage('instructor-link-message', 'Clipboard access is unavailable. Select the private link to copy it manually.');
+    }
+  });
+  show.addEventListener('click', () => {
+    show.hidden = true;
+    fallback.hidden = false;
+    field.value = privateUrl();
+    field.focus();
+    field.select();
+    setMessage('instructor-link-message', 'Use your device’s Copy command.');
+  });
+  byId('hide-instructor-link').addEventListener('click', () => {
+    clearField();
+    setMessage('instructor-link-message', 'Private instructor link hidden.');
+    copy.focus();
+  });
+  field.addEventListener('copy', () => {
+    // Let the browser finish copying the selected text before clearing it.
+    setTimeout(() => {
+      clearField();
+      setMessage('instructor-link-message', 'Private instructor link copied.');
+      copy.focus();
+    }, 0);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !fallback.hidden) {
+      clearField();
+      setMessage('instructor-link-message');
+    }
+  });
+}
+
 async function setupRoomQr(studentUrl) {
   const dialog = byId('room-projection');
   const openButton = byId('project-qr');
@@ -425,7 +483,9 @@ function showComparisons(room, recommendations, classBids) {
 }
 
 function hostPage(room, host) {
-  if (readSaved('host:' + room) === host) save('last-room', room);
+  if (readSaved('host:' + room) === host) {
+    save('last-room', room, readStorage('localStorage', 'host:' + room) !== host);
+  }
   byId('survey-layout').hidden = true;
   byId('host-panel').hidden = false;
   setRoomCode(room);
@@ -433,6 +493,7 @@ function hostPage(room, host) {
   studentUrl.value = roomUrl('room', room).href;
   setupRoomQr(studentUrl);
   bindCopy('copy-link', studentUrl, 'copy-message', 'Student link');
+  bindInstructorTransfer(room, host);
   const resultsUrl = byId('results-url');
   bindCopy('copy-results', resultsUrl, 'results-copy-message', 'Results link');
 
@@ -508,6 +569,13 @@ function hostPage(room, host) {
     try {
       const result = await api('/rooms/' + encodeURIComponent(room), { host });
       if (!Array.isArray(result?.bids)) throw new Error('The server returned an incomplete response.');
+      if (history.state?.pricingRoom === room && history.state.pricingHost === host) {
+        const ownedHere = readStorage('localStorage', 'host:' + room) === host;
+        if (ownedHere || save('host:' + room, host, true)) {
+          save('last-room', room, !ownedHere);
+          history.replaceState(null, '');
+        }
+      }
       if (Number.isInteger(result.unlockAfter) && Number.isInteger(result.sampleSize)) {
         const settings = byId('host-sampling');
         settings.hidden = false;
@@ -550,6 +618,11 @@ function hostPage(room, host) {
       if (status.textContent !== message) status.textContent = message;
       return true;
     } catch (error) {
+      if (history.state?.pricingRoom === room && [401, 403, 404].includes(error.status)) {
+        history.replaceState(null, '');
+        location.replace(roomUrl('host', room));
+        return false;
+      }
       status.textContent = error.message + ' Reconnecting…';
       return false;
     }
@@ -599,12 +672,18 @@ function openPage() {
   if (studentRoom && roomPattern.test(studentRoom)) {
     studentPage(studentRoom.toUpperCase());
   } else if (hostRoom && roomPattern.test(hostRoom)) {
-    const hostKey = new URLSearchParams(location.hash.slice(1)).get('key') || readSaved('host:' + hostRoom);
+    const savedKey = readSaved('host:' + hostRoom);
+    const linkKey = new URLSearchParams(location.hash.slice(1)).get('key');
+    if (linkKey) {
+      // Keep the link out of the address bar while the service verifies instructor access.
+      history.replaceState({ pricingRoom: hostRoom, pricingHost: linkKey }, '', roomUrl('host', hostRoom));
+    }
+    const hostKey = (history.state?.pricingRoom === hostRoom && history.state.pricingHost) || savedKey;
     if (hostKey) {
       hostPage(hostRoom, hostKey);
     } else {
       joinPage();
-      setMessage('start-message', 'Open this session in the browser where you created it to access the instructor view.', true);
+      setMessage('start-message', 'For instructor access, open the private instructor link from your original dashboard or use the browser where you created the room.', true);
     }
   } else {
     joinPage();
@@ -613,3 +692,9 @@ function openPage() {
 }
 
 openPage();
+// Pasting the private link over an open dashboard may only change the fragment.
+window.addEventListener('hashchange', () => {
+  if (new URLSearchParams(location.search).has('host') && new URLSearchParams(location.hash.slice(1)).has('key')) {
+    location.reload();
+  }
+});
