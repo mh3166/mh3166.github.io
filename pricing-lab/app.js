@@ -80,11 +80,41 @@ function setRoomCode(room) {
   document.querySelectorAll('[data-room]').forEach((el) => { el.textContent = room; });
 }
 
+function savedHostRooms() {
+  const prefix = storageKey('host:');
+  const rooms = new Set();
+  for (const area of ['localStorage', 'sessionStorage']) {
+    try {
+      const storage = window[area];
+      for (let i = 0; i < storage.length; i++) {
+        const key = storage.key(i);
+        if (key?.startsWith(prefix)) {
+          const room = key.slice(prefix.length);
+          if (roomPattern.test(room)) rooms.add(room);
+        }
+      }
+    } catch { /* Storage may be unavailable in this browser. */ }
+  }
+  return [...rooms].sort();
+}
+
 function joinPage() {
   const resume = readSaved('last-room');
   if (resume && roomPattern.test(resume) && readSaved('host:' + resume)) {
     byId('resume-room').href = roomUrl('host', resume).href;
     byId('resume-room').hidden = false;
+  }
+  const rooms = savedHostRooms();
+  if (rooms.length > 1) {
+    const picker = byId('saved-room-choice');
+    for (const room of rooms) picker.add(new Option(room, room));
+    if (rooms.includes(resume)) picker.value = resume;
+    const form = byId('saved-rooms');
+    form.hidden = false;
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (rooms.includes(picker.value)) location.assign(roomUrl('host', picker.value).href);
+    });
   }
   byId('join-form').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -312,6 +342,36 @@ function bindCopy(buttonId, field, messageId, label) {
   });
 }
 
+async function setupRoomQr(studentUrl) {
+  const dialog = byId('room-projection');
+  const openButton = byId('project-qr');
+  const studentLink = byId('projected-link');
+  studentLink.href = studentUrl.value;
+  studentLink.textContent = studentUrl.value;
+  try {
+    const { renderRoomQr } = await import('./room-qr.js');
+    const smallQr = byId('room-qr');
+    await renderRoomQr(smallQr, studentUrl.value);
+    smallQr.hidden = false;
+    byId('room-invite-help').textContent = 'Students can scan to join, open the survey link, or enter the room code in Pricing Lab.';
+    if (typeof dialog.showModal !== 'function') return;
+    await renderRoomQr(byId('projected-qr'), studentUrl.value);
+    openButton.hidden = false;
+  } catch {
+    setMessage('qr-message', 'QR code unavailable. Students can use the room code or survey link.');
+    return;
+  }
+  openButton.addEventListener('click', () => {
+    dialog.showModal();
+    openButton.setAttribute('aria-expanded', 'true');
+  });
+  byId('close-projection').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    openButton.setAttribute('aria-expanded', 'false');
+    openButton.focus();
+  });
+}
+
 function drawBids(bids, count) {
   const pool = [...bids];
   for (let i = 0; i < count; i++) {
@@ -365,11 +425,13 @@ function showComparisons(room, recommendations, classBids) {
 }
 
 function hostPage(room, host) {
+  if (readSaved('host:' + room) === host) save('last-room', room);
   byId('survey-layout').hidden = true;
   byId('host-panel').hidden = false;
   setRoomCode(room);
   const studentUrl = byId('student-url');
   studentUrl.value = roomUrl('room', room).href;
+  setupRoomQr(studentUrl);
   bindCopy('copy-link', studentUrl, 'copy-message', 'Student link');
   const resultsUrl = byId('results-url');
   bindCopy('copy-results', resultsUrl, 'results-copy-message', 'Results link');

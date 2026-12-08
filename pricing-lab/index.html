@@ -6,9 +6,9 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#132e44">
   <title>Pricing Lab · QNT 2020</title>
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="./explorer.css">
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=2"></script>
 </head>
 <body>
   <header class="site-head">
@@ -57,6 +57,13 @@
             <button id="start-room" class="secondary" type="submit">Start a class session</button>
           </form>
           <a id="resume-room" class="inline-link" hidden>Resume your last session</a>
+          <form id="saved-rooms" hidden>
+            <label for="saved-room-choice">Your instructor rooms in this browser</label>
+            <div class="compact-controls">
+              <select id="saved-room-choice" required></select>
+              <button class="secondary" type="submit">Open instructor room</button>
+            </div>
+          </form>
           <p id="start-message" class="message" role="status" hidden></p>
         </section>
 
@@ -103,16 +110,38 @@
     </section>
 
     <section id="host-panel" hidden>
-      <div class="host-head"><p class="section-label">Instructor view</p><h1>Nap pod pricing</h1></div>
+      <div class="host-head host-navigation">
+        <div><p class="section-label">Instructor view</p><h1>Nap pod pricing</h1></div>
+        <a class="inline-link" href="./">New or existing room</a>
+      </div>
       <div class="collect-grid">
         <section class="action-card share-card">
           <h2>Invite your class</h2>
-          <p>Share the survey link, or ask students to open Pricing Lab and enter this code.</p>
-          <p class="room-display" data-room aria-label="Room code"></p>
+          <p id="room-invite-help">Share the survey link, or ask students to enter the room code in Pricing Lab.</p>
+          <div class="room-invite">
+            <div>
+              <p class="invite-code-label">Room code</p>
+              <p class="room-display" data-room></p>
+              <button id="project-qr" type="button" class="secondary" aria-haspopup="dialog" aria-controls="room-projection" aria-expanded="false" hidden>Project QR code</button>
+            </div>
+            <canvas id="room-qr" class="qr-image invite-qr" role="img" aria-label="QR code for the student survey" hidden></canvas>
+          </div>
+          <p id="qr-message" class="message" role="status" hidden></p>
           <label for="student-url">Student survey link</label>
           <div class="copy-row"><input id="student-url" readonly><button type="button" id="copy-link" class="secondary">Copy link</button></div>
           <p id="copy-message" class="message" role="status" hidden></p>
         </section>
+        <dialog id="room-projection" aria-labelledby="projection-heading">
+          <div class="projection-head">
+            <h2 id="projection-heading">Scan to join the survey</h2>
+            <button id="close-projection" type="button" class="secondary" autofocus>Close</button>
+          </div>
+          <div class="projection-body">
+            <canvas id="projected-qr" class="qr-image large-qr" role="img" aria-label="QR code for the student survey"></canvas>
+            <p class="projection-code"><span>Room code</span><strong data-room></strong></p>
+            <a id="projected-link" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+        </dialog>
         <section class="action-card tally-card">
           <h2>Class responses</h2>
           <output id="bid-count" class="tally" aria-live="polite">—</output>
